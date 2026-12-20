@@ -2,7 +2,6 @@
 
 Backend API for **MedicTask**, a healthcare task-management platform for hospital teams. It covers staff accounts and admin approval, patients and medical history, task assignment and tracking, and notifications.
 
-- **Live API:** https://health-task-backend.vercel.app
 - **Mobile client:** https://github.com/abdul-codes/health-task-mobile
 
 ---
