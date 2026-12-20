@@ -190,6 +190,22 @@ npm start
 | `npm run dev` | Dev server with `nodemon` |
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npm start` | Run the compiled server |
+| `npm test` | Run the Vitest suite (no database or SMTP needed) |
+
+### Tests
+
+```bash
+npm test
+```
+
+Vitest covers the security-critical pieces without needing a database:
+
+- **JWT helpers** — access token payload and 30-minute expiry, refresh token payload and 30-day expiry, and rejection when verified with the wrong secret.
+- **OTP / reset tokens** — 6-digit OTP range and format, 64-char hex reset tokens, uniqueness.
+- **Auth middleware** — missing token → 401, forged/expired token → 401, deleted user → 401, successful auth attaches `req.user`, and database failures → 500.
+- **Role guards** — `authorizeAdmin` and `authorizeRoles` allow listed roles and return 403 otherwise.
+- **Patient access rules** — admins bypass the lookup, doctors can access patients they created or are assigned to, nurses/labtechs only assigned patients, and `checkPatientAccess` throws a 403 `AppError`.
+- **Request validation** — registration password policy (length, upper, lower, digit, special character), email and name checks, login validation.
 
 ---
 
