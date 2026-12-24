@@ -6,6 +6,7 @@ import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRoutes";
 import patientRoutes from "./routes/patientRoutes";
 import taskRoutes from "./routes/taskRoutes";
+import appointmentRoutes from "./routes/appointmentRoutes";
 import notificationRoutes from "./routes/notificationRoutes";
 import scannedDocumentRoutes from "./routes/scannedDocumentRoutes";
 import { errorHandler } from "./middleware/errorHandler";
@@ -34,6 +35,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/patients", patientRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/appointments", appointmentRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/scanned-documents", scannedDocumentRoutes);
 

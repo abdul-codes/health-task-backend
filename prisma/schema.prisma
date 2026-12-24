@@ -16,30 +16,32 @@ datasource db {
 }
 
 model User {
-  id               String      @id @unique @default(cuid())
-  email            String      @unique
-  phoneNumber      String?     @unique
-  password         String
-  firstName        String
-  lastName         String
-  createdTasks     Task[]      @relation("CreatedTasks")
-  assignedTasks    Task[]      @relation("AssignedTasks")
-  department       Department? @relation(fields: [departmentId], references: [id])
-  departmentId     String?
-  profilePicture   String?
-  role             UserRole    @default(DOCTOR)
-  isApproved       Boolean     @default(false)
-  approvedBy       User?       @relation("ApprovedUsers", fields: [approvedById], references: [id])
-  approvedById     String?
-  approvedUsers    User[]      @relation("ApprovedUsers")
-  approvedAt       DateTime?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-  createdPatients  Patient[]   @relation("CreatedPatients")
-  assignedPatients Patient[] // Patients this user is assigned to
-  expoPushToken    String?     @unique
-  notifications    Notification[]
-  refreshTokens    RefreshToken[]
+  id                   String         @id @unique @default(cuid())
+  email                String         @unique
+  phoneNumber          String?        @unique
+  password             String
+  firstName            String
+  lastName             String
+  createdTasks         Task[]         @relation("CreatedTasks")
+  assignedTasks        Task[]         @relation("AssignedTasks")
+  department           Department?    @relation(fields: [departmentId], references: [id])
+  departmentId         String?
+  profilePicture       String?
+  role                 UserRole       @default(DOCTOR)
+  isApproved           Boolean        @default(false)
+  approvedBy           User?          @relation("ApprovedUsers", fields: [approvedById], references: [id])
+  approvedById         String?
+  approvedUsers        User[]         @relation("ApprovedUsers")
+  approvedAt           DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  createdPatients      Patient[]      @relation("CreatedPatients")
+  assignedPatients     Patient[]
+  createdAppointments  Appointment[]  @relation("CreatedAppointments")
+  assignedAppointments Appointment[]  @relation("AssignedAppointments")
+  expoPushToken        String?        @unique
+  notifications        Notification[]
+  refreshTokens        RefreshToken[]
 
   @@index([email, role])
   @@index([isApproved])
@@ -109,12 +111,12 @@ model Task {
   patient          Patient?          @relation(fields: [patientId], references: [id])
   patientId        String?
   scannedDocuments ScannedDocument[]
-  
+
   @@index([createdById])
   @@index([assignedToId])
   @@index([patientId])
   @@index([status])
-  @@index([dueDate]) 
+  @@index([dueDate])
   @@index([createdAt])
 }
 
@@ -128,11 +130,12 @@ model Patient {
   createdBy        User?             @relation("CreatedPatients", fields: [createdById], references: [id])
   createdById      String
   tasks            Task[]
+  appointments     Appointment[]
   assignedTo       User[] // Users (doctors, nurses) assigned to this patient
   scannedDocuments ScannedDocument[]
-  
+
   @@index([createdById])
-  @@index([createdAt]) 
+  @@index([createdAt])
 }
 
 model Department {
@@ -162,18 +165,18 @@ model ScannedDocument {
   taskId        String?
   task          Task?        @relation(fields: [taskId], references: [id])
   documentType  DocumentType
-  r2ObjectKey   String?      // Cloudflare R2 object key
-  extractedData Json         // Structured extracted fields
-  rawText       String?      // Full OCR text (optional, for debugging)
+  r2ObjectKey   String? // Cloudflare R2 object key
+  extractedData Json // Structured extracted fields
+  rawText       String? // Full OCR text (optional, for debugging)
   confidence    Float
   isVerified    Boolean      @default(false)
   syncStatus    SyncStatus   @default(PENDING)
   retryCount    Int          @default(0)
-  errorLog      String?      // Store error messages for failed syncs
+  errorLog      String? // Store error messages for failed syncs
   createdBy     String
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
-  
+
   @@index([patientId])
   @@index([createdBy])
   @@index([syncStatus])
@@ -182,15 +185,47 @@ model ScannedDocument {
 }
 
 model ScanErrorLog {
-  id          String   @id @default(cuid())
-  scanId      String
+  id           String   @id @default(cuid())
+  scanId       String
   errorMessage String
-  stackTrace  String?
-  context     String?  // JSON string of context data
-  timestamp   DateTime @default(now())
-  resolved    Boolean  @default(false)
-  
+  stackTrace   String?
+  context      String? // JSON string of context data
+  timestamp    DateTime @default(now())
+  resolved     Boolean  @default(false)
+
   @@index([scanId])
   @@index([timestamp])
   @@index([resolved])
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Appointment {
+  id              String            @id @default(cuid())
+  title           String
+  reason          String?
+  notes           String?
+  scheduledAt     DateTime
+  durationMinutes Int               @default(30)
+  status          AppointmentStatus @default(SCHEDULED)
+  location        String?
+  patient         Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patientId       String
+  createdBy       User              @relation("CreatedAppointments", fields: [createdById], references: [id])
+  createdById     String
+  assignedTo      User?             @relation("AssignedAppointments", fields: [assignedToId], references: [id])
+  assignedToId    String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([patientId, scheduledAt])
+  @@index([assignedToId, scheduledAt])
+  @@index([scheduledAt])
+  @@index([status])
+  @@index([createdById])
 }
